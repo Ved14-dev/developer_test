@@ -1,0 +1,24 @@
+===================================================================
+                UDP P2P FILE TRANSFER TEST PROTOCOL
+===================================================================
+Date: September 23, 2026
+Protocol: Custom Application-Layer Stop-and-Wait over UDP
+Transport Layer: User Datagram Protocol (UDP)
+Port: 8080
+
+Payload Details:
+- Each frame contains a 4-byte sequence header followed by data.
+- Standard chunk payload size: 1024 bytes.
+- EOF marker: 4-byte header set to -1 (0xFFFFFFFF).
+
+Testing File Types:
+1. Script (.sh / .bat)
+2. Plain Text (.txt)
+3. Audio (.mp3 / .wav)
+4. Video (.mp4 / .mkv)
+
+Verification Steps:
+1. Verify sequence numbers match between sender logs and Wireshark trace.
+2. Confirm ACK responses are returned for every transmitted packet.
+3. Verify file hash/integrity after transmission completes.
+===================================================================
