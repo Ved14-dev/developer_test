@@ -1,42 +1,26 @@
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
+import java.io.*;
+import java.net.*;
 
 public class UDPServer {
-    private static final int LISTEN_PORT = 5000;
-    private static final int BUFFER_SIZE = 4096;
-
     public static void main(String[] args) {
-        try (DatagramSocket serverSocket = new DatagramSocket(LISTEN_PORT)) {
-            byte[] receiveBuffer = new byte[BUFFER_SIZE];
-            System.out.println("UDP Server waiting on port " + LISTEN_PORT + "...");
+        try (DatagramSocket server = new DatagramSocket(5000)) {
+            byte[] buf = new byte[4096];
+            System.out.println("UDP Server waiting on port 5000...");
 
-            // 1. Receive Filename Header Datagram
-            DatagramPacket headerPacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
-            serverSocket.receive(headerPacket);
+            DatagramPacket pkt = new DatagramPacket(buf, buf.length);
+            server.receive(pkt);
 
-            String incomingFileName = new String(headerPacket.getData(), 0, headerPacket.getLength()).trim();
-            String savedFileName = "received_" + incomingFileName;
-            System.out.println("Receiving file: " + incomingFileName);
+            String file = new String(pkt.getData(), 0, pkt.getLength()).trim();
+            System.out.println("Receiving file: " + file);
 
-            // 2. Receive File Data Chunks Until Zero-Length Sentinel Arrives
-            try (FileOutputStream fileWriterStream = new FileOutputStream(savedFileName)) {
+            try (FileOutputStream fos = new FileOutputStream("received_" + file)) {
                 while (true) {
-                    DatagramPacket dataPacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
-                    serverSocket.receive(dataPacket);
-
-                    // Zero-length payload marks end-of-file
-                    if (dataPacket.getLength() == 0) {
-                        break;
-                    }
-
-                    fileWriterStream.write(dataPacket.getData(), 0, dataPacket.getLength());
+                    server.receive(pkt = new DatagramPacket(buf, buf.length));
+                    if (pkt.getLength() == 0) break;
+                    fos.write(pkt.getData(), 0, pkt.getLength());
                 }
-
                 System.out.println("File completely received!");
             }
-
         } catch (IOException e) {
             System.err.println("Server Error: Datagram receive failure - " + e.getMessage());
         }
