@@ -1,63 +1,35 @@
-import java.io.BufferedReader;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.net.ServerSocket;
-import java.net.Socket;
+import java.io.*;
+import java.net.*;
 import java.util.Set;
 
 public class MediaServer {
-    private static final int LISTEN_PORT = 5000;
-    private static final int BUFFER_SIZE = 8192;
-
-    private static final Set<String> AUDIO_FORMATS = Set.of(".mp3", ".wav", ".aac");
-    private static final Set<String> VIDEO_FORMATS = Set.of(".mp4", ".mkv", ".avi");
-
-    private static boolean checkFormat(String name, Set<String> formats) {
-        if (name == null) return false;
-        String lowerName = name.toLowerCase();
-        return formats.stream().anyMatch(lowerName::endsWith);
-    }
-
     public static void main(String[] args) {
-        System.out.println("Media Server waiting on port " + LISTEN_PORT + "...");
+        System.out.println("Media Server waiting on port 5000...");
 
-        try (ServerSocket serverSocket = new ServerSocket(LISTEN_PORT);
-             Socket activeSocket = serverSocket.accept();
-             BufferedReader textReader = new BufferedReader(new InputStreamReader(activeSocket.getInputStream()))) {
+        try (ServerSocket server = new ServerSocket(5000);
+             Socket socket = server.accept();
+             InputStream in = socket.getInputStream();
+             BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
 
             System.out.println("Client connected!");
+            String file = reader.readLine();
+            System.out.println("Incoming file: " + file);
 
-            String incomingMediaName = textReader.readLine();
-            System.out.println("Incoming file: " + incomingMediaName);
+            String lower = file == null ? "" : file.toLowerCase();
+            boolean isAudio = Set.of(".mp3", ".wav", ".aac").stream().anyMatch(lower::endsWith);
+            boolean isVideo = !isAudio && Set.of(".mp4", ".mkv", ".avi").stream().anyMatch(lower::endsWith);
 
-            String savedFileName = "";
-
-            if (checkFormat(incomingMediaName, AUDIO_FORMATS)) {
-                savedFileName = "received_" + incomingMediaName;
-                System.out.println("[+] Valid Audio format accepted.");
-            } else if (checkFormat(incomingMediaName, VIDEO_FORMATS)) {
-                savedFileName = "received_" + incomingMediaName;
-                System.out.println("[+] Valid Video format accepted.");
-            } else {
+            if (!isAudio && !isVideo) {
                 System.out.println("[!] ERROR: Unsupported file type rejected!");
                 return;
             }
+            System.out.println(isAudio ? "[+] Valid Audio format accepted." : "[+] Valid Video format accepted.");
 
-            try (InputStream networkInputStream = activeSocket.getInputStream();
-                 FileOutputStream fileWriterStream = new FileOutputStream(savedFileName)) {
-
-                byte[] dataBuffer = new byte[BUFFER_SIZE];
-                int readBytes;
-
-                while ((readBytes = networkInputStream.read(dataBuffer)) != -1) {
-                    fileWriterStream.write(dataBuffer, 0, readBytes);
-                }
-
-                System.out.println("File successfully received and saved as: " + savedFileName);
+            try (FileOutputStream fos = new FileOutputStream("received_" + file)) {
+                byte[] buf = new byte[8192];
+                for (int len; (len = in.read(buf)) != -1; ) fos.write(buf, 0, len);
+                System.out.println("File successfully received and saved as: received_" + file);
             }
-
         } catch (IOException e) {
             System.err.println("Server Error: Unable to receive media stream - " + e.getMessage());
         }
