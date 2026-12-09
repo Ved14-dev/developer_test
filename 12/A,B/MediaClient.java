@@ -1,81 +1,47 @@
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.Socket;
-import java.util.Scanner;
-import java.util.Set;
+import java.util.*;
 
 public class MediaClient {
-    private static final String SERVER_HOST = "localhost";
-    private static final int SERVER_PORT = 5000;
-    private static final int BUFFER_SIZE = 8192;
-
-    private static final Set<String> AUDIO_FORMATS = Set.of(".mp3", ".wav", ".aac");
-    private static final Set<String> VIDEO_FORMATS = Set.of(".mp4", ".mkv", ".avi");
-
-    private static boolean isValidFormat(String name, Set<String> allowedFormats) {
-        String lowerName = name.toLowerCase();
-        return allowedFormats.stream().anyMatch(lowerName::endsWith);
-    }
-
     public static void main(String[] args) {
-        try (Scanner consoleInput = new Scanner(System.in)) {
-            System.out.println("Select media category:");
-            System.out.println("1. Audio");
-            System.out.println("2. Video");
-            System.out.print("Enter your choice (1 or 2): ");
-
-            if (!consoleInput.hasNextInt()) {
+        try (Scanner sc = new Scanner(System.in)) {
+            System.out.print("Select media category:\n1. Audio\n2. Video\nEnter your choice (1 or 2): ");
+            if (!sc.hasNextInt()) {
                 System.out.println("[!] Error: Invalid selection choice! Please enter 1 or 2.");
                 return;
             }
 
-            int categorySelection = consoleInput.nextInt();
-            consoleInput.nextLine(); // Clear newline buffer
-
-            String targetMediaFile = "";
-
-            if (categorySelection == 1) {
-                System.out.print("Enter audio filename (e.g., song.mp3): ");
-                targetMediaFile = consoleInput.nextLine().trim();
-
-                if (!isValidFormat(targetMediaFile, AUDIO_FORMATS)) {
-                    System.out.println("[!] Error: Invalid audio format! Must be .mp3, .wav, or .aac");
-                    return;
-                }
-            } else if (categorySelection == 2) {
-                System.out.print("Enter video filename (e.g., movie.mp4): ");
-                targetMediaFile = consoleInput.nextLine().trim();
-
-                if (!isValidFormat(targetMediaFile, VIDEO_FORMATS)) {
-                    System.out.println("[!] Error: Invalid video format! Must be .mp4, .mkv, or .avi");
-                    return;
-                }
-            } else {
+            int choice = sc.nextInt();
+            sc.nextLine();
+            if (choice != 1 && choice != 2) {
                 System.out.println("[!] Error: Invalid selection choice! Please enter 1 or 2.");
                 return;
             }
 
-            try (Socket clientSocket = new Socket(SERVER_HOST, SERVER_PORT);
-                 PrintWriter textWriter = new PrintWriter(clientSocket.getOutputStream(), true);
-                 FileInputStream fileReaderStream = new FileInputStream(targetMediaFile);
-                 OutputStream networkOutputStream = clientSocket.getOutputStream()) {
+            boolean isAudio = choice == 1;
+            System.out.print(isAudio ? "Enter audio filename (e.g., song.mp3): " : "Enter video filename (e.g., movie.mp4): ");
+            String file = sc.nextLine().trim();
+
+            Set<String> valid = isAudio ? Set.of(".mp3", ".wav", ".aac") : Set.of(".mp4", ".mkv", ".avi");
+            if (valid.stream().noneMatch(file.toLowerCase()::endsWith)) {
+                System.out.println(isAudio
+                        ? "[!] Error: Invalid audio format! Must be .mp3, .wav, or .aac"
+                        : "[!] Error: Invalid video format! Must be .mp4, .mkv, or .avi");
+                return;
+            }
+
+            try (Socket socket = new Socket("localhost", 5000);
+                 OutputStream out = socket.getOutputStream();
+                 PrintWriter writer = new PrintWriter(out, true);
+                 FileInputStream fis = new FileInputStream(file)) {
 
                 System.out.println("Connected to Server! Sending file details...");
+                writer.println(file);
 
-                // Transmit media filename header
-                textWriter.println(targetMediaFile);
+                byte[] buf = new byte[8192];
+                for (int len; (len = fis.read(buf)) != -1; ) out.write(buf, 0, len);
 
-                // Stream binary media content
-                byte[] dataBuffer = new byte[BUFFER_SIZE];
-                int readBytes;
-                while ((readBytes = fileReaderStream.read(dataBuffer)) != -1) {
-                    networkOutputStream.write(dataBuffer, 0, readBytes);
-                }
-
-                System.out.println("Media file '" + targetMediaFile + "' sent successfully!");
-
+                System.out.println("Media file '" + file + "' sent successfully!");
             } catch (IOException e) {
                 System.err.println("Client Error: Transmission failure - " + e.getMessage());
             }
