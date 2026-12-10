@@ -1,0 +1,86 @@
+1. Router0 CLI Script
+
+enable
+configure terminal
+hostname Router0
+interface FastEthernet0/0
+ip address 192.168.100.1 255.255.255.224
+no shutdown
+interface Serial2/0
+ip address 192.168.100.129 255.255.255.252
+clock rate 64000
+no shutdown
+
+interface Serial3/0
+ip address 192.168.100.133 255.255.255.252
+clock rate 64000
+no shutdown
+ip route 192.168.100.32 255.255.255.224 192.168.100.130
+ip route 192.168.100.64 255.255.255.224 192.168.100.134
+ip route 192.168.100.96 255.255.255.224 192.168.100.130
+end
+write memory
+2. Router1 CLI Script
+
+enable
+configure terminal
+hostname Router1
+interface FastEthernet0/0
+ip address 192.168.100.33 255.255.255.224
+no shutdown
+interface Serial2/0
+ip address 192.168.100.130 255.255.255.252
+no shutdown
+interface Serial3/0
+ip address 192.168.100.137 255.255.255.252
+clock rate 64000
+no shutdown
+ip route 192.168.100.0 255.255.255.224 192.168.100.129
+ip route 192.168.100.64 255.255.255.224 192.168.100.129
+ip route 192.168.100.96 255.255.255.224 192.168.100.138
+end
+write memory
+3. Router2 CLI Script
+
+enable
+configure terminal
+hostname Router2
+
+interface FastEthernet0/0
+ip address 192.168.100.65 255.255.255.224
+no shutdown
+interface Serial2/0
+ip address 192.168.100.134 255.255.255.252
+no shutdown
+interface Serial3/0
+ip address 192.168.100.141 255.255.255.252
+clock rate 64000
+no shutdown
+ip route 192.168.100.0 255.255.255.224 192.168.100.133
+ip route 192.168.100.32 255.255.255.224 192.168.100.142
+ip route 192.168.100.96 255.255.255.224 192.168.100.142
+end
+write memory
+4. Router3 CLI Script
+
+enable
+configure terminal
+hostname Router3
+interface FastEthernet0/0
+ip address 192.168.100.97 255.255.255.224
+no shutdown
+interface Serial2/0
+ip address 192.168.100.138 255.255.255.252
+no shutdown
+interface Serial3/0
+ip address 192.168.100.142 255.255.255.252
+clock rate 64000
+no shutdown
+ip route 192.168.100.0 255.255.255.224 192.168.100.137
+ip route 192.168.100.32 255.255.255.224 192.168.100.137
+ip route 192.168.100.64 255.255.255.224 192.168.100.141
+end
+write memory
+
+show ip route
+ping 192.168.100.98

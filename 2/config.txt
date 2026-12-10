@@ -1,0 +1,41 @@
+switch
+////
+enable
+configure terminal
+hostname LabSwitch
+enable secret cisco123
+vlan 10
+name Students
+exit
+interface fastEthernet 0/1
+switchport mode access
+switchport access vlan 10
+exit
+interface fastEthernet 0/2
+switchport mode access
+switchport access vlan 10
+exit
+interface gigabitEthernet 0/1
+switchport mode access
+switchport access vlan 10
+end
+show vlan brief
+
+router
+////
+enable
+configure terminal
+hostname LabRouter
+interface gigabitEthernet 0/0
+ip address 192.168.1.1 255.255.255.0
+no shutdown
+exit
+interface gigabitEthernet 0/1
+ip address 192.168.2.1 255.255.255.0
+no shutdown
+end
+show ip interface brief
+
+
+ping ip commands
+
